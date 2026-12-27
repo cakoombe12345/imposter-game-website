@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imposter</title>
+<meta name="claude:search" content="Imposter is a pass-and-play social deduction party game for 3 to 8 players on one phone. Everyone sees a secret word from a category like soccer, animals, countries, colors, food or Islam, except one imposter. Players give clues, vote out the suspect, and the caught imposter can guess the word. Also known as a word-based Among Us or Spyfall style game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: a dim, warm room with one ember accent for the game and
+   teal / crimson reserved for crew and imposter. Bricolage Grotesque
+   for the big, chunky headlines; Figtree for everything you read. */
+:root{
+  --bg:#120f0d;
+  --card:#1f1a16;
+  --ink:#f6efe6;
+  --muted:#a89b8d;
+  --line:rgba(246,239,230,.12);
+  --ember:#ff8a4c;
+  --crew:#5fd3b4;
+  --imp:#ff4d6d;
+  --display:'Bricolage Grotesque','Arial Black',system-ui,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  color-scheme:dark;
+  color:var(--ink);
+  font-family:var(--body);
+  background:
+    radial-gradient(900px 520px at 50% -12%, rgba(255,138,76,.2), transparent 60%),
+    radial-gradient(640px 420px at 100% 105%, rgba(255,77,109,.09), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(40px,11vw,56px)}
+h2{font-size:clamp(34px,9vw,44px)}
+h3{font-size:14px;font-family:var(--body);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+p{margin:0}
+b{font-weight:700}
+small{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px}
+.app{max-width:440px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:20px 18px 32px;display:flex;flex-direction:column}
+.screen{display:flex;flex-direction:column;gap:18px;flex:1}
+.screen.enter{animation:in .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lead{color:var(--muted);font-size:16px;line-height:1.5}
+.hint{color:var(--muted);font-size:14px;text-align:center}
+.accent{color:var(--ember)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.hero{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+h1 em{font-style:normal;color:var(--ember)}
+
+/* Buttons */
+.btn{
+  appearance:none;border:0;border-radius:16px;padding:16px 20px;width:100%;
+  font:700 17px var(--body);background:var(--ember);color:#1a0f08;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .12s ease,filter .2s,opacity .2s;
+  box-shadow:0 8px 24px -10px rgba(255,138,76,.6);
+}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.small{width:auto;padding:9px 14px;font-size:14px;border-radius:12px}
+.btn.opt{font-family:var(--display);font-size:22px;padding:18px}
+.icon{width:36px;height:36px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:700 18px var(--body);cursor:pointer;display:grid;place-items:center;transition:transform .12s}
+.icon:active{transform:scale(.9)}
+.icon:disabled{opacity:.3;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+
+/* Home steps */
+.steps{list-style:none;margin:0;padding:6px 18px}
+.steps li{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45;color:var(--muted)}
+.steps li:first-child{border-top:0}
+.steps b{color:var(--ink);font-family:var(--display);font-size:17px}
+
+/* Setup */
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.count{font:800 14px var(--display);color:var(--muted);font-variant-numeric:tabular-nums}
+.players{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.players li{display:flex;align-items:center;gap:10px}
+.num{font:800 13px var(--display);color:var(--muted);width:20px;text-align:center;font-variant-numeric:tabular-nums}
+.name{flex:1;min-width:0;background:transparent;border:0;border-bottom:1.5px solid var(--line);color:var(--ink);font:600 18px var(--body);padding:10px 2px;outline:none;transition:border-color .2s}
+.name:focus{border-color:var(--ember)}
+.name::placeholder{color:rgba(168,155,141,.5)}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cat{appearance:none;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 6px;color:var(--ink);font:700 14px var(--body);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:border-color .2s,background .2s,transform .12s}
+.cat:active{transform:scale(.96)}
+.cat .em{font-size:28px;line-height:1}
+.cat[aria-pressed="true"]{border-color:var(--ember);background:rgba(255,138,76,.12);box-shadow:0 0 0 4px rgba(255,138,76,.12)}
+.rules{padding:6px 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>div:first-child{min-width:0}
+.row b{display:block}
+.switch{flex:none;width:52px;height:30px;border-radius:99px;border:0;background:rgba(246,239,230,.16);position:relative;cursor:pointer;transition:background .25s}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.switch[aria-checked="true"]{background:var(--ember)}
+.switch[aria-checked="true"] i{transform:translateX(22px);background:#1a0f08}
+.seg{display:flex;background:rgba(246,239,230,.08);border-radius:12px;padding:3px;gap:2px;flex:none}
+.seg button{border:0;background:transparent;color:var(--muted);font:700 13px var(--body);padding:7px 9px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#1a0f08}
+
+/* Reveal flip card */
+.flip{position:relative;height:min(430px,60vh);min-height:330px;perspective:1200px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:6px}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.flip.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:28px}
+.front{background:repeating-linear-gradient(135deg,#2a221d 0 14px,#231d19 14px 28px);border:1px solid var(--line)}
+.lock{width:58px;height:58px;border-radius:50%;border:2px solid var(--ink);opacity:.55;position:relative;margin-bottom:6px}
+.lock::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ink)}
+.back{transform:rotateY(180deg);border:1.5px solid}
+.back.crew{background:linear-gradient(160deg,#0f3d37,#0b1f1d);border-color:rgba(95,211,180,.5)}
+.back.imp{background:linear-gradient(160deg,#4a1024,#1b0a10);border-color:rgba(255,77,109,.6)}
+.role{font:800 12px var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.word{font-family:var(--display);font-size:clamp(42px,12vw,62px);font-weight:800;line-height:1;text-wrap:balance}
+.back.crew .word{color:var(--crew)}
+.back.imp .word{color:var(--imp)}
+
+/* Play */
+.card.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.starter{font-family:var(--display);font-size:clamp(36px,10vw,48px);font-weight:800;color:var(--crew);line-height:1.05;margin-bottom:6px}
+.clock{font-family:var(--display);font-size:72px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:6px}
+.clock.zero{color:var(--imp)}
+.row-2{display:flex;gap:10px;margin-top:12px;width:100%}
+.row-2 .btn{flex:1;width:auto}
+.order{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.order li{background:rgba(246,239,230,.05);border-radius:12px;padding:11px 12px;font-weight:600;display:flex;gap:8px;align-items:center;min-width:0}
+.order li span{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.order li.first{box-shadow:inset 0 0 0 1.5px var(--crew)}
+.order li em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Vote */
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:border-color .2s}
+.vcard.lead{border-color:var(--ember)}
+.vname{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vctl{display:flex;align-items:center;justify-content:space-between}
+.vctl b{font:800 28px var(--display);font-variant-numeric:tabular-nums}
+
+/* Result */
+.banner{font-size:clamp(46px,13vw,66px)}
+.crew-win .banner{color:var(--crew)}
+.imp-win .banner{color:var(--imp)}
+.ri{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.ri:first-child{border-top:0;padding-top:0}
+.ri b{font-family:var(--display);font-size:20px;text-align:right;min-width:0;overflow-wrap:anywhere}
+.board{list-style:none;padding:0;margin:6px 0 0}
+.board li{display:grid;grid-template-columns:26px 1fr auto 40px;gap:8px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.board li:first-child{border-top:0}
+.rank{color:var(--muted);font-variant-numeric:tabular-nums}
+.nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gain{color:var(--crew);font-weight:700;font-size:14px}
+.board b{font:800 22px var(--display);text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-style:normal;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--imp);border:1px solid var(--imp);border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.opts{display:grid;gap:10px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.bit{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation-name:fall;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(640deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script>
+const KEY = 'imposter-settings-v1';
+const CATS = [
+  {id:'soccer',    name:'Soccer',    icon:'⚽', words:['Messi','Penalty','Goalkeeper','Offside','Stadium','Dribble','Hat-trick','Referee','Corner kick','Free kick','Champions League','Header','World Cup','Striker','Derby']},
+  {id:'animals',   name:'Animals',   icon:'🦁', words:['Elephant','Giraffe','Penguin','Dolphin','Kangaroo','Lion','Octopus','Owl','Tiger','Zebra','Camel','Eagle','Panda','Koala','Flamingo']},
+  {id:'countries', name:'Countries', icon:'🌍', words:['Japan','Brazil','Egypt','Canada','Italy','Turkey','Morocco','Norway','Mexico','India','Australia','Indonesia','Peru','Kenya','Sweden']},
+  {id:'colors',    name:'Colors',    icon:'🎨', words:['Red','Blue','Green','Yellow','Purple','Orange','Pink','Turquoise','Maroon','Teal','Crimson','Beige','Indigo','Lavender','Olive']},
+  {id:'food',      name:'Food',      icon:'🍕', words:['Pizza','Sushi','Burger','Pasta','Tacos','Ramen','Croissant','Biryani','Falafel','Dumplings','Pancakes','Kebab','Hummus','Paella','Waffles']},
+  {id:'islam',     name:'Islam',     icon:'🕌', words:['Mosque','Quran','Ramadan','Kaaba','Hajj','Minaret','Eid','Zakat','Adhan','Qibla','Tasbih','Mihrab','Iftar','Umrah','Prayer mat']}
+];
+
+const S = {
+  screen:'home',
+  // settings (saved in this browser)
+  names:['','','',''], category:'soccer', noStart:true, showCat:true, guess:true, timerSec:180,
+  // live game
+  players:[], scores:[], gains:[], round:0, used:[],
+  cat:'soccer', word:'', imposter:0,
+  revealAt:0, starter:0, order:[], votes:[],
+  timerLeft:0, timerRunning:false,
+  elim:-1, reason:'', winner:'', options:[]
+};
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const catById = id => CATS.find(c => c.id === id) || CATS[0];
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const zeros = n => Array.from({length:n}, () => 0);
+
+function loadSettings(){
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) ['names','category','noStart','showCat','guess','timerSec'].forEach(k => { if (s[k] !== undefined) S[k] = s[k]; });
+  } catch (e) {}
+}
+function saveSettings(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify({names:S.names, category:S.category, noStart:S.noStart, showCat:S.showCat, guess:S.guess, timerSec:S.timerSec}));
+  } catch (e) {}
+}
+
+/* ---------- game logic ---------- */
+function deal(){
+  const raw = S.names.map((n, i) => n.trim() || `Player ${i + 1}`);
+  const seen = new Map();
+  S.players = raw.map(n => {
+    const k = n.toLowerCase();
+    if (seen.has(k)) { const c = seen.get(k) + 1; seen.set(k, c); return `${n} ${c}`; }
+    seen.set(k, 1); return n;
+  });
+  S.scores = zeros(S.players.length);
+  S.gains = zeros(S.players.length);
+  S.round = 0; S.used = [];
+  newRound();
+}
+
+function newRound(){
+  const cat = catById(S.category);
+  let pool = cat.words.filter(w => !S.used.includes(w));
+  if (!pool.length) { S.used = []; pool = cat.words.slice(); }
+  S.word = pool[Math.floor(Math.random() * pool.length)];
+  S.used.push(S.word);
+  S.cat = cat.id;
+  S.imposter = Math.floor(Math.random() * S.players.length);
+  S.round += 1;
+  S.revealAt = 0;
+  S.votes = zeros(S.players.length);
+  S.timerLeft = S.timerSec;
+  S.timerRunning = false;
+  S.gains = zeros(S.players.length);
+  S.screen = 'reveal';
+}
+
+function startDiscussion(){
+  const all = S.players.map((_, i) => i);
+  const eligible = S.noStart ? all.filter(i => i !== S.imposter) : all;
+  const pool = eligible.length ? eligible : all;
+  S.starter = pool[Math.floor(Math.random() * pool.length)];
+  S.order = all.map(k => (S.starter + k) % S.players.length);
+  S.timerLeft = S.timerSec;
+  S.timerRunning = false;
+  S.screen = 'play';
+}
+
+function tally(){
+  const max = Math.max(...S.votes);
+  const tops = S.votes.map((v, i) => v === max ? i : -1).filter(i => i >= 0);
+  if (tops.length > 1) { S.screen = 'tie'; return; }
+  S.elim = tops[0];
+  if (S.elim === S.imposter) {
+    if (S.guess) {
+      const others = catById(S.cat).words.filter(w => w !== S.word);
+      S.options = shuffle([S.word, ...shuffle(others).slice(0, 3)]);
+      S.screen = 'guess';
+    } else finish('crew', 'caught');
+  } else finish('imposter', 'wrong');
+}
+
+function guessPick(i){
+  const ok = S.options[i] === S.word;
+  finish(ok ? 'imposter' : 'crew', ok ? 'guessed' : 'missed');
+}
+
+function finish(winner, reason){
+  S.winner = winner; S.reason = reason;
+  S.gains = S.players.map((_, i) => winner === 'crew' ? (i === S.imposter ? 0 : 2) : (i === S.imposter ? 3 : 0));
+  S.scores = S.scores.map((s, i) => s + S.gains[i]);
+  S.screen = 'result';
+}
+
+function confettiHTML(){
+  const colors = ['#ff8a4c','#5fd3b4','#ffd166','#ff4d6d','#f6efe6'];
+  let h = '<div class="confetti" aria-hidden="true">';
+  for (let i = 0; i < 46; i++) {
+    h += `<i class="bit" style="left:${(Math.random()*100).toFixed(1)}%;background:${colors[i % colors.length]};animation-delay:${(Math.random()*0.8).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s"></i>`;
+  }
+  return h + '</div>';
+}
+
+/* ---------- views ---------- */
+function sw(key, title, desc){
+  return `<div class="row"><div><b>${title}</b><small>${desc}</small></div>
+    <button class="switch" role="switch" aria-checked="${!!S[key]}" data-act="toggle" data-k="${key}" aria-label="${title}"><i></i></button></div>`;
+}
+
+const V = {
+  home(){
+    return `
+    <header class="hero">
+      <p class="eyebrow">Pass &amp; play · 3 to 8 players</p>
+      <h1>Find the <em>imposter</em> before the word gives it away.</h1>
+      <p class="lead">Everyone sees the secret word except one player. Give clues, argue, and vote them out.</p>
+    </header>
+    <button class="btn" data-act="to-setup">Start a game</button>
+    <ol class="steps card">
+      <li><b>Deal</b><span>Each player holds the phone and presses to see their role.</span></li>
+      <li><b>Clue</b><span>Players take turns giving one clue about the word.</span></li>
+      <li><b>Vote</b><span>Vote out whoever seems to be faking it.</span></li>
+    </ol>`;
+  },
+
+  setup(){
+    const n = S.names.length;
+    return `
+    <div class="top"><button class="btn ghost small" data-act="home">← Back</button><span class="eyebrow">Setup</span></div>
+    <h2>Who's playing?</h2>
+    <div class="card">
+      <div class="head"><h3 style="margin:0">Players</h3><span class="count">${n}/8</span></div>
+      <ul class="players">${S.names.map((v, i) => `
+        <li>
+          <span class="num">${i + 1}</span>
+          <input class="name" data-name="${i}" value="${esc(v)}" maxlength="14" placeholder="Player ${i + 1}" autocomplete="off" aria-label="Player ${i + 1} name">
+          <button class="icon" data-act="rm" data-i="${i}" aria-label="Remove player ${i + 1}" ${n <= 3 ? 'disabled' : ''}>×</button>
+        </li>`).join('')}
+      </ul>
+      ${n < 8 ? `<button class="btn ghost" data-act="add">+ Add player</button>` : `<p class="hint">Table is full at 8 players.</p>`}
+    </div>
+
+    <h3>Category</h3>
+    <div class="cats">${CATS.map(c => `
+      <button class="cat" aria-pressed="${S.category === c.id}" data-act="cat" data-id="${c.id}">
+        <span class="em" aria-hidden="true">${c.icon}</span>${c.name}
+      </button>`).join('')}
+    </div>
+
+    <h3>Rules</h3>
+    <div class="card rules">
+      ${sw('noStart', "Imposter can't start", 'The first clue always comes from a crew member.')}
+      ${sw('showCat', 'Imposter sees category', 'Gives them a topic to bluff with, but not the word.')}
+      ${sw('guess', 'Caught imposter can guess', 'A correct guess still steals the round.')}
+      <div class="row">
+        <div><b>Discussion timer</b><small>Countdown for the clue round.</small></div>
+        <div class="seg">${[[0,'Off'],[120,'2m'],[180,'3m'],[300,'5m']].map(([v, l]) =>
+          `<button aria-pressed="${S.timerSec === v}" data-act="timer" data-v="${v}">${l}</button>`).join('')}</div>
+      </div>
+    </div>
+
+    <button class="btn" data-act="deal" ${n < 3 ? 'disabled' : ''}>Deal the cards</button>
+    ${n < 3 ? '<p class="hint">Add at least 3 players to deal.</p>' : ''}`;
+  },
+
+  reveal(){
+    const p = S.players[S.revealAt];
+    const crew = S.imposter !== S.revealAt;
+    const catName = catById(S.cat).name;
+    const back = crew
+      ? `<p class="role">Your word</p>
+         <div class="word">${esc(S.word)}</div>
+         <p class="lead">Category: ${esc(catName)}</p>`
+      : `<p class="role">You are the</p>
+         <div class="word">Imposter</div>
+         <p class="lead">${S.showCat ? `Category: ${esc(catName)}. Blend in.` : 'You get no word. Blend in.'}</p>`;
+    return `
+    <div class="top"><span class="eyebrow">Player ${S.revealAt + 1} of ${S.players.length}</span><span class="eyebrow">Round ${S.round}</span></div>
+    <h2>Pass to <span class="accent">${esc(p)}</span></h2>
+    <div class="flip" data-hold tabindex="0" role="button" aria-label="Press and hold to reveal your role">
+      <div class="inner">
+        <div class="face front"><div class="lock" aria-hidden="true"></div><p class="eyebrow">Press &amp; hold</p><p class="lead">Only ${esc(p)} should look.</p></div>
+        <div class="face back ${crew ? 'crew' : 'imp'}">${back}</div>
+      </div>
+    </div>
+    <p class="hint">Let go to hide it again. Don't show anyone.</p>
+    <button class="btn" data-act="next-reveal">Got it, next</button>`;
+  },
+
+  play(){
+    const starter = S.players[S.starter];
+    return `
+    <div class="top"><button class="btn ghost small" data-act="home">✕ Quit</button><span class="eyebrow">Round ${S.round}</span></div>
+    <h2>Discussion</h2>
+    <div class="card center">
+      <p class="eyebrow">Clues start with</p>
+      <p class="starter">${esc(starter)}</p>
+      ${S.timerSec ? `
+        <div class="clock ${S.timerLeft === 0 ? 'zero' : ''}" id="clock" aria-live="off">${fmt(S.timerLeft)}</div>
+        <div class="row-2">
+          <button class="btn ghost small" data-act="tt">${S.timerRunning ? 'Pause' : 'Start'}</button>
+          <button class="btn ghost small" data-act="reset">Reset</button>
+        </div>` : '<p class="lead">Take turns giving one clue each.</p>'}
+    </div>
+    <div class="card">
+      <p class="eyebrow">Clue order</p>
+      <ol class="order">${S.order.map((pi, k) => `<li class="${k === 0 ? 'first' : ''}"><span>${k + 1}</span><em>${esc(S.players[pi])}</em></li>`).join('')}</ol>
+    </div>
+    <button class="btn" data-act="to-vote">Start voting</button>`;
+  },
+
+  vote(){
+    const total = S.votes.reduce((a, b) => a + b, 0);
+    const max = Math.max(0, ...S.votes);
+    return `
+    <div class="top"><button class="btn ghost small" data-act="to-play">← Discuss</button><span class="eyebrow">Voting</span></div>
+    <h2>Who's the imposter?</h2>
+    <p class="lead">Everyone votes out loud, then tap + for each vote. Use − to fix a mistake.</p>
+    <div class="vgrid">${S.players.map((p, i) => `
+      <div class="vcard ${total && S.votes[i] === max ? 'lead' : ''}">
+        <span class="vname">${esc(p)}</span>
+        <div class="vctl">
+          <button class="icon" data-act="unvote" data-i="${i}" aria-label="Remove a vote from ${esc(p)}" ${S.votes[i] ? '' : 'disabled'}>−</button>
+          <b>${S.votes[i]}</b>
+          <button class="icon" data-act="vote" data-i="${i}" aria-label="Add a vote for ${esc(p)}">+</button>
+        </div>
+      </div>`).join('')}
+    </div>
+    <button class="btn" data-act="tally" ${total ? '' : 'disabled'}>Reveal the vote (${total})</button>`;
+  },
+
+  tie(){
+    return `
+    <p class="eyebrow">Tie vote</p>
+    <h2>No one is out</h2>
+    <p class="lead">Two or more players share the most votes. Talk it through, then vote again.</p>
+    <div style="flex:1"></div>
+    <button class="btn" data-act="revote">Vote again</button>
+    <button class="btn ghost" data-act="to-play">Back to discussion</button>`;
+  },
+
+  guess(){
+    return `
+    <p class="eyebrow">Last chance</p>
+    <h2>${esc(S.players[S.imposter])}, name the word</h2>
+    <p class="lead">You were caught. Guess the secret word to steal the round.</p>
+    <div class="opts">${S.options.map((w, i) => `<button class="btn ghost opt" data-act="guess-pick" data-i="${i}">${esc(w)}</button>`).join('')}</div>`;
+  },
+
+  result(){
+    const win = S.winner === 'crew';
+    const reasons = {
+      caught:  'The group voted out the imposter.',
+      guessed: 'The imposter was caught, but guessed the word.',
+      missed:  'The imposter was caught and missed the word.',
+      wrong:   'The group voted out a crew member. The imposter survives.'
+    };
+    const ranked = S.players.map((p, i) => ({p, i, s: S.scores[i], g: S.gains[i]})).sort((a, b) => b.s - a.s);
+    return `
+    ${win ? confettiHTML() : ''}
+    <p class="eyebrow">Round ${S.round} result</p>
+    <h2 class="banner">${win ? 'Crew wins' : 'Imposter wins'}</h2>
+    <p class="lead">${reasons[S.reason] || ''}</p>
+    <div class="card">
+      <div class="ri"><span class="eyebrow">Imposter</span><b>${esc(S.players[S.imposter])}</b></div>
+      <div class="ri"><span class="eyebrow">Word</span><b>${esc(S.word)}</b></div>
+      <div class="ri"><span class="eyebrow">Category</span><b>${esc(catById(S.cat).name)}</b></div>
+    </div>
+    <div class="card">
+      <p class="eyebrow">Scoreboard</p>
+      <ol class="board">${ranked.map((r, k) => `
+        <li>
+          <span class="rank">${k + 1}</span>
+          <span class="nm">${esc(r.p)}${r.i === S.imposter ? '<em class="tag">imposter</em>' : ''}</span>
+          <span class="gain">${r.g ? '+' + r.g : ''}</span>
+          <b>${r.s}</b>
+        </li>`).join('')}
+      </ol>
+    </div>
+    <div style="flex:1"></div>
+    <button class="btn" data-act="next-round">Next round</button>
+    <button class="btn ghost" data-act="to-setup">Change setup</button>`;
+  }
+};
+
+/* ---------- rendering & input ---------- */
+let lastScreen = '';
+let focusLastInput = false;
+
+function render(){
+  const app = document.getElementById('app');
+  const fresh = S.screen !== lastScreen;
+  lastScreen = S.screen;
+  const view = V[S.screen] || V.home;
+  app.innerHTML = `<section class="screen${fresh ? ' enter' : ''}">${view()}</section>`;
+  if (focusLastInput) {
+    const inputs = app.querySelectorAll('[data-name]');
+    inputs[inputs.length - 1]?.focus();
+    focusLastInput = false;
+  }
+}
+
+function act(el){
+  const a = el.dataset.act;
+  const i = +el.dataset.i;
+  switch (a) {
+    case 'home':        S.screen = 'home'; break;
+    case 'to-setup':    S.screen = 'setup'; break;
+    case 'add':
+      if (S.names.length < 8) { S.names.push(''); focusLastInput = true; }
+      break;
+    case 'rm':          if (S.names.length > 3) S.names.splice(i, 1); break;
+    case 'cat':         S.category = el.dataset.id; break;
+    case 'toggle':      S[el.dataset.k] = !S[el.dataset.k]; break;
+    case 'timer':       S.timerSec = +el.dataset.v; break;
+    case 'deal':        deal(); break;
+    case 'next-reveal':
+      S.revealAt += 1;
+      if (S.revealAt >= S.players.length) startDiscussion();
+      break;
+    case 'tt':
+      if (S.timerLeft === 0) S.timerLeft = S.timerSec;
+      S.timerRunning = !S.timerRunning; break;
+    case 'reset':       S.timerLeft = S.timerSec; S.timerRunning = false; break;
+    case 'to-vote':     S.votes = zeros(S.players.length); S.screen = 'vote'; break;
+    case 'to-play':     S.screen = 'play'; break;
+    case 'vote':        S.votes[i] += 1; break;
+    case 'unvote':      if (S.votes[i] > 0) S.votes[i] -= 1; break;
+    case 'tally':       tally(); break;
+    case 'revote':      S.votes = zeros(S.players.length); S.screen = 'vote'; break;
+    case 'guess-pick':  guessPick(i); break;
+    case 'next-round':  newRound(); break;
+  }
+}
+
+const app = document.getElementById('app');
+
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  act(el);
+  saveSettings();
+  render();
+});
+
+app.addEventListener('input', e => {
+  if (e.target.matches('[data-name]')) {
+    S.names[+e.target.dataset.name] = e.target.value;
+    saveSettings();
+  }
+});
+
+app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('[data-name]')) {
+    e.preventDefault();
+    if (S.names.length < 8) { S.names.push(''); focusLastInput = true; saveSettings(); render(); }
+  }
+});
+
+// Press and hold to reveal (keeps the role hidden from the next player)
+const closeHolds = () => document.querySelectorAll('[data-hold].open').forEach(f => f.classList.remove('open'));
+document.addEventListener('pointerdown', e => {
+  const f = e.target.closest && e.target.closest('[data-hold]');
+  if (f) f.classList.add('open');
+});
+document.addEventListener('pointerup', closeHolds);
+document.addEventListener('pointercancel', closeHolds);
+window.addEventListener('blur', closeHolds);
+document.addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && e.target.matches('[data-hold]')) {
+    e.preventDefault(); e.target.classList.add('open');
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.key === ' ' || e.key === 'Enter') closeHolds();
+});
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault();
+});
+
+// Discussion countdown
+setInterval(() => {
+  if (S.screen !== 'play' || !S.timerRunning) return;
+  S.timerLeft = Math.max(0, S.timerLeft - 1);
+  const clock = document.getElementById('clock');
+  if (clock) { clock.textContent = fmt(S.timerLeft); clock.classList.toggle('zero', S.timerLeft === 0); }
+  if (S.timerLeft === 0) {
+    S.timerRunning = false;
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+    render();
+  }
+}, 1000);
+
+/* ---------- boot ---------- */
+loadSettings();
+const start = d => {
+  if (d && d.screen) Object.assign(S, d);
+  S.timerRunning = false;
+  render();
+};
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
