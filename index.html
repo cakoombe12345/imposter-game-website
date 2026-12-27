@@ -112,10 +112,9 @@ h1 em{font-style:normal;color:var(--ember)}
 
 /* Reveal flip card */
 .flip{position:relative;height:min(430px,60vh);min-height:330px;perspective:1200px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:6px}
-.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.flip.open .inner{transform:rotateY(180deg)}
-.flip{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.flip.dragging,.flip.dragging .inner{transition:none}
+.front{z-index:2;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.flip.open .front{transform:translateY(-115%)}
+.flip.dragging .front{transition:none}
 .swipe-arrow{font-size:26px;color:var(--ember);animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .hint-stack{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
@@ -123,7 +122,7 @@ h1 em{font-style:normal;color:var(--ember)}
 .front{background:repeating-linear-gradient(135deg,#2a221d 0 14px,#231d19 14px 28px);border:1px solid var(--line)}
 .lock{width:58px;height:58px;border-radius:50%;border:2px solid var(--ink);opacity:.55;position:relative;margin-bottom:6px}
 .lock::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ink)}
-.back{transform:rotateY(180deg);border:1.5px solid}
+.back{border:1.5px solid}
 .back.crew{background:linear-gradient(160deg,#0f3d37,#0b1f1d);border-color:rgba(95,211,180,.5)}
 .back.imp{background:linear-gradient(160deg,#4a1024,#1b0a10);border-color:rgba(255,77,109,.6)}
 .role{font:800 12px var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
@@ -423,13 +422,11 @@ const V = {
     return `
     <div class="top"><span class="eyebrow">Player ${S.revealAt + 1} of ${S.players.length}</span><span class="eyebrow">${S.swapMode ? 'New word' : `Round ${S.round}`}</span></div>
     <h2>Pass to <span class="accent">${esc(p)}</span></h2>
-    <div class="flip" data-swipe tabindex="0" role="button" aria-label="Swipe up to peek at your role">
-      <div class="inner">
-        <div class="face front"><div class="lock" aria-hidden="true"></div><p class="eyebrow">Swipe up to peek</p><p class="lead">Only ${esc(p)} should look.</p><p class="swipe-arrow" aria-hidden="true">↑</p></div>
-        <div class="face back ${crew ? 'crew' : 'imp'}">${back}</div>
-      </div>
+    <div class="flip" data-swipe tabindex="0" role="button" aria-label="Swipe the square up to see your role">
+      <div class="face back ${crew ? 'crew' : 'imp'}">${back}</div>
+      <div class="face front"><div class="lock" aria-hidden="true"></div><p class="eyebrow">Swipe up to peek</p><p class="lead">Only ${esc(p)} should look.</p><p class="swipe-arrow" aria-hidden="true">↑</p></div>
     </div>
-    <p class="hint">Swipe up and your role shows. It swings back down when you let go.</p>
+    <p class="hint">Swipe the square up to see your role. It slides back down when you let go.</p>
     <button class="btn" data-act="next-reveal">Got it, next</button>`;
   },
 
@@ -624,16 +621,15 @@ const swipeEl = t => t && t.closest ? t.closest('[data-swipe]') : null;
 document.addEventListener('pointerdown', e => {
   const f = swipeEl(e.target);
   if (!f) return;
-  drag = { f, id: e.pointerId, y: e.clientY, base: f.classList.contains('open') ? 1 : 0, dy: 0, p: 0 };
+  drag = { f, front: f.querySelector('.front'), id: e.pointerId, y: e.clientY, base: f.classList.contains('open') ? 1 : 0, dy: 0, p: 0 };
   f.classList.add('dragging');
 });
 document.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   drag.dy = e.clientY - drag.y;
   drag.p = Math.min(1, Math.max(0, drag.base - drag.dy / 160));
-  drag.f.querySelector('.inner').style.transform = `rotateY(${drag.p * 180}deg)`;
-  // The whole card travels up with the finger (up to 120px).
-  drag.f.style.transform = `translateY(${Math.max(-120, Math.min(0, drag.dy))}px)`;
+  // The front square slides up off the back square, which shows the role underneath.
+  drag.front.style.transform = `translateY(${-drag.p * 115}%)`;
 });
 function endDrag(e){
   if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -641,8 +637,7 @@ function endDrag(e){
   drag = null;
   // Peek only: the role shows while the finger moves up, then the card swings back down.
   f.classList.remove('dragging', 'open');
-  f.querySelector('.inner').style.transform = '';
-  f.style.transform = '';
+  f.querySelector('.front').style.transform = '';
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
