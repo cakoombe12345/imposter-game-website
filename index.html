@@ -190,16 +190,6 @@ const CATS = [
   {id:'islam',     name:'Islam',     icon:'🕌', words:['Mosque','Quran','Ramadan','Kaaba','Hajj','Minaret','Eid','Zakat','Adhan','Qibla','Tasbih','Mihrab','Iftar','Umrah','Prayer mat']}
 ];
 
-// Clue for the imposter only (shown with the letter hint on their card).
-const HINTS = {
-  'Messi':'Argentine forward, famous for number 10','Penalty':'Spot kick from 12 yards','Goalkeeper':'Last line of defence, uses hands','Offside':'Flag goes up on a sneaky run','Stadium':'Where the crowd sings all match','Dribble':'Keeping the ball while beating defenders','Hat-trick':'Three goals by one player','Referee':'Blows the whistle and shows cards','Corner kick':'Taken from the corner flag','Free kick':'Awarded after a foul','Champions League':"Europe's biggest club competition",'Header':'Hitting the ball with your head','World Cup':'Held every four years','Striker':'Plays up front and scores','Derby':'Rivalry match between local teams',
-  'Elephant':'Huge, with a trunk and big ears','Giraffe':'The tallest land animal','Penguin':'Flightless bird that loves the cold','Dolphin':'Smart sea mammal that jumps','Kangaroo':'Hops and carries its young in a pouch','Lion':'Big cat, males have a mane','Octopus':'Eight arms and three hearts','Owl':'Night bird with big round eyes','Tiger':'Striped big cat','Zebra':'Black and white stripes','Camel':'Desert animal with humps','Eagle':'Large bird of prey','Panda':'Black and white bear that eats bamboo','Koala':'Australian marsupial that sleeps a lot','Flamingo':'Pink wading bird on one leg',
-  'Japan':'Island nation in East Asia','Brazil':'Largest country in South America','Egypt':'Home of the pyramids','Canada':'Second largest country, maple leaf flag','Italy':'Boot-shaped country in Europe','Turkey':'Straddles Europe and Asia','Morocco':'North African kingdom on the Atlantic','Norway':'Fjords and northern lights','Mexico':'Borders the United States to the north','India':'South Asian country with the Ganges','Australia':'Country that is also a continent','Indonesia':'Archipelago of thousands of islands','Peru':'Home of Machu Picchu','Kenya':'East African country famous for safaris','Sweden':'Scandinavian country with Stockholm',
-  'Red':'Colour of a stop sign','Blue':'Colour of a clear sky','Green':'Colour of grass and leaves','Yellow':'Colour of a banana','Purple':'Mix of red and blue','Orange':'Named after a citrus fruit','Pink':'Light shade of red','Turquoise':'Blue-green like tropical water','Maroon':'Dark brownish red','Teal':'Blue-green shade','Crimson':'Deep, rich red','Beige':'Pale sandy shade','Indigo':'Deep blue-violet in a rainbow','Lavender':'Pale purple, named after a flower','Olive':'Dull green, named after a fruit',
-  'Pizza':'Italian flatbread with melted cheese','Sushi':'Japanese rice with raw fish or veg','Burger':'Patty in a bun','Pasta':'Noodles with sauce','Tacos':'Folded tortillas with fillings','Ramen':'Noodle soup from Japan','Croissant':'Buttery, flaky French pastry','Biryani':'Spiced rice dish with meat','Falafel':'Crispy chickpea balls','Dumplings':'Filled pockets, often steamed','Pancakes':'Flat breakfast cakes with syrup','Kebab':'Grilled meat on a skewer','Hummus':'Chickpea dip with tahini','Paella':'Spanish rice dish with saffron','Waffles':'Grid-patterned breakfast cakes',
-  'Mosque':'Building where Muslims pray','Quran':'The holy book of Islam','Ramadan':'Month of fasting from dawn to sunset','Kaaba':'Cube-shaped shrine in Mecca','Hajj':'Annual pilgrimage to Mecca','Minaret':'Tall tower beside a mosque','Eid':'Celebration after the fasting month','Zakat':'Obligatory charity','Adhan':'The call to prayer','Qibla':'Direction Muslims face when praying','Tasbih':'Prayer beads','Mihrab':'Niche in a mosque facing Mecca','Iftar':'Meal that breaks the fast at sunset','Umrah':'Pilgrimage that can be made any time','Prayer mat':'Rug you kneel on to pray'
-};
-
 const S = {
   screen:'home',
   // settings (saved in this browser)
@@ -300,12 +290,11 @@ function restartGame(){
   newRound();
 }
 
-// Hints for the imposter only: first letter, letter count and a short clue.
+// Hint for the imposter only: first letter and number of letters.
 function hintLines(word){
   const letters = word.replace(/[^A-Za-z]/g, '');
   return [
-    `Starts with “${word[0].toUpperCase()}” · ${letters.length} letters`,
-    `Clue: ${HINTS[word] || 'No clue for this one'}`
+    `Starts with “${word[0].toUpperCase()}” · ${letters.length} letters`
   ];
 }
 
