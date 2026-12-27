@@ -433,13 +433,13 @@ const V = {
     return `
     <div class="top"><span class="eyebrow">Player ${S.revealAt + 1} of ${S.players.length}</span><span class="eyebrow">${S.swapMode ? 'New word' : `Round ${S.round}`}</span></div>
     <h2>Pass to <span class="accent">${esc(p)}</span></h2>
-    <div class="flip" data-swipe tabindex="0" role="button" aria-label="Swipe up to reveal your role">
+    <div class="flip" data-swipe tabindex="0" role="button" aria-label="Swipe up to peek at your role">
       <div class="inner">
-        <div class="face front"><div class="lock" aria-hidden="true"></div><p class="eyebrow">Swipe up to reveal</p><p class="lead">Only ${esc(p)} should look.</p><p class="swipe-arrow" aria-hidden="true">↑</p></div>
+        <div class="face front"><div class="lock" aria-hidden="true"></div><p class="eyebrow">Swipe up to peek</p><p class="lead">Only ${esc(p)} should look.</p><p class="swipe-arrow" aria-hidden="true">↑</p></div>
         <div class="face back ${crew ? 'crew' : 'imp'}">${back}</div>
       </div>
     </div>
-    <p class="hint">Swipe up to see, down to hide. Don't show anyone.</p>
+    <p class="hint">Swipe up and your role shows. It swings back down when you let go.</p>
     <button class="btn" data-act="next-reveal">Got it, next</button>`;
   },
 
@@ -627,8 +627,8 @@ app.addEventListener('keydown', e => {
   }
 });
 
-// Swipe to reveal: drag up to turn the card over, down to turn it back.
-// A plain tap also flips it. The card follows the finger and settles at the halfway point.
+// Swipe to peek: drag up and the card turns over as the finger moves.
+// Let go and it swings back down, so the role is only visible while swiping.
 let drag = null;
 const swipeEl = t => t && t.closest ? t.closest('[data-swipe]') : null;
 document.addEventListener('pointerdown', e => {
@@ -645,12 +645,11 @@ document.addEventListener('pointermove', e => {
 });
 function endDrag(e){
   if (!drag || (e && e.pointerId !== drag.id)) return;
-  const { f, base, dy, p } = drag;
+  const { f } = drag;
   drag = null;
-  const open = Math.abs(dy) < 8 ? !base : p > 0.5;
-  f.classList.remove('dragging');
+  // Peek only: the role shows while the finger moves up, then the card swings back down.
+  f.classList.remove('dragging', 'open');
   f.querySelector('.inner').style.transform = '';
-  f.classList.toggle('open', open);
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
