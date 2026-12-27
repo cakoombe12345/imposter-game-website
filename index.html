@@ -203,7 +203,7 @@ const HINTS = {
 const S = {
   screen:'home',
   // settings (saved in this browser)
-  names:['','','',''], category:'soccer', noStart:true, showCat:true, guess:true, hintOn:true, timerSec:180,
+  names:['','','',''], categories:['soccer'], noStart:true, showCat:true, guess:true, hintOn:true, timerSec:180,
   // live game
   players:[], scores:[], gains:[], round:0, used:[], swapsLeft:1, swapMode:false, armed:false,
   cat:'soccer', word:'', imposter:0,
@@ -222,12 +222,16 @@ const zeros = n => Array.from({length:n}, () => 0);
 function loadSettings(){
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s) ['names','category','noStart','showCat','guess','hintOn','timerSec'].forEach(k => { if (s[k] !== undefined) S[k] = s[k]; });
+    if (s) ['names','noStart','showCat','guess','hintOn','timerSec'].forEach(k => { if (s[k] !== undefined) S[k] = s[k]; });
+    // Older saves stored one category; newer ones store a list.
+    const saved = Array.isArray(s && s.categories) ? s.categories : (s && s.category ? [s.category] : []);
+    S.categories = saved.filter(id => CATS.some(c => c.id === id));
   } catch (e) {}
+  if (!S.categories.length) S.categories = ['soccer'];
 }
 function saveSettings(){
   try {
-    localStorage.setItem(KEY, JSON.stringify({names:S.names, category:S.category, noStart:S.noStart, showCat:S.showCat, guess:S.guess, hintOn:S.hintOn, timerSec:S.timerSec}));
+    localStorage.setItem(KEY, JSON.stringify({names:S.names, categories:S.categories, noStart:S.noStart, showCat:S.showCat, guess:S.guess, hintOn:S.hintOn, timerSec:S.timerSec}));
   } catch (e) {}
 }
 
@@ -246,13 +250,22 @@ function deal(){
   newRound();
 }
 
+// Every word from the categories picked in setup.
+function poolWords(){
+  return S.categories.flatMap(id => catById(id).words);
+}
+// Which category a word belongs to (words are unique across categories).
+function catOfWord(word){
+  const c = CATS.find(c => c.words.includes(word));
+  return c ? c.id : S.categories[0];
+}
+
 function newRound(){
-  const cat = catById(S.category);
-  let pool = cat.words.filter(w => !S.used.includes(w));
-  if (!pool.length) { S.used = []; pool = cat.words.slice(); }
+  let pool = poolWords().filter(w => !S.used.includes(w));
+  if (!pool.length) { S.used = []; pool = poolWords(); }
   S.word = pool[Math.floor(Math.random() * pool.length)];
   S.used.push(S.word);
-  S.cat = cat.id;
+  S.cat = catOfWord(S.word);
   S.imposter = Math.floor(Math.random() * S.players.length);
   S.round += 1;
   S.revealAt = 0;
@@ -268,11 +281,11 @@ function newRound(){
 // Swap the word once per round: everyone passes the phone again for the new word.
 // The imposter and the starter stay the same.
 function swapWord(){
-  const cat = catById(S.cat);
-  let pool = cat.words.filter(w => !S.used.includes(w) && w !== S.word);
-  if (!pool.length) pool = cat.words.filter(w => w !== S.word);
+  let pool = poolWords().filter(w => !S.used.includes(w) && w !== S.word);
+  if (!pool.length) pool = poolWords().filter(w => w !== S.word);
   S.word = pool[Math.floor(Math.random() * pool.length)];
   S.used.push(S.word);
+  S.cat = catOfWord(S.word);
   S.swapsLeft -= 1;
   S.swapMode = true;
   S.revealAt = 0;
@@ -381,9 +394,9 @@ const V = {
       ${n < 8 ? `<button class="btn ghost" data-act="add">+ Add player</button>` : `<p class="hint">Table is full at 8 players.</p>`}
     </div>
 
-    <h3>Category</h3>
+    <h3>Categories · pick one or more</h3>
     <div class="cats">${CATS.map(c => `
-      <button class="cat" aria-pressed="${S.category === c.id}" data-act="cat" data-id="${c.id}">
+      <button class="cat" aria-pressed="${S.categories.includes(c.id)}" data-act="cat" data-id="${c.id}">
         <span class="em" aria-hidden="true">${c.icon}</span>${c.name}
       </button>`).join('')}
     </div>
@@ -401,8 +414,8 @@ const V = {
       </div>
     </div>
 
-    <button class="btn" data-act="deal" ${n < 3 ? 'disabled' : ''}>Deal the cards</button>
-    ${n < 3 ? '<p class="hint">Add at least 3 players to deal.</p>' : ''}`;
+    <button class="btn" data-act="deal" ${n < 3 || !S.categories.length ? 'disabled' : ''}>Deal the cards</button>
+    ${n < 3 ? '<p class="hint">Add at least 3 players to deal.</p>' : !S.categories.length ? '<p class="hint">Pick at least one category.</p>' : ''}`;
   },
 
   reveal(){
@@ -555,7 +568,13 @@ function act(el){
       if (S.names.length < 8) { S.names.push(''); focusLastInput = true; }
       break;
     case 'rm':          if (S.names.length > 3) S.names.splice(i, 1); break;
-    case 'cat':         S.category = el.dataset.id; break;
+    case 'cat': {
+      const id = el.dataset.id;
+      if (S.categories.includes(id)) {
+        if (S.categories.length > 1) S.categories = S.categories.filter(c => c !== id);
+      } else S.categories = [...S.categories, id];
+      break;
+    }
     case 'toggle':      S[el.dataset.k] = !S[el.dataset.k]; break;
     case 'timer':       S.timerSec = +el.dataset.v; break;
     case 'deal':        deal(); break;
