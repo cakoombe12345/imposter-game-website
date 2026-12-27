@@ -163,6 +163,7 @@ h1 em{font-style:normal;color:var(--ember)}
 .board b{font:800 22px var(--display);text-align:right;font-variant-numeric:tabular-nums}
 .tag{font-style:normal;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--imp);border:1px solid var(--imp);border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .opts{display:grid;gap:10px}
+.hint-line{margin-top:6px;font-family:var(--display);font-size:20px;font-weight:700;color:var(--ink);background:rgba(246,239,230,.08);border-radius:12px;padding:10px 14px}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
 .bit{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation-name:fall;animation-timing-function:linear;animation-fill-mode:forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(640deg)}}
@@ -188,9 +189,9 @@ const CATS = [
 const S = {
   screen:'home',
   // settings (saved in this browser)
-  names:['','','',''], category:'soccer', noStart:true, showCat:true, guess:true, timerSec:180,
+  names:['','','',''], category:'soccer', noStart:true, showCat:true, guess:true, hintOn:true, timerSec:180,
   // live game
-  players:[], scores:[], gains:[], round:0, used:[],
+  players:[], scores:[], gains:[], round:0, used:[], swapsLeft:1, swapMode:false,
   cat:'soccer', word:'', imposter:0,
   revealAt:0, starter:0, order:[], votes:[],
   timerLeft:0, timerRunning:false,
@@ -207,12 +208,12 @@ const zeros = n => Array.from({length:n}, () => 0);
 function loadSettings(){
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s) ['names','category','noStart','showCat','guess','timerSec'].forEach(k => { if (s[k] !== undefined) S[k] = s[k]; });
+    if (s) ['names','category','noStart','showCat','guess','hintOn','timerSec'].forEach(k => { if (s[k] !== undefined) S[k] = s[k]; });
   } catch (e) {}
 }
 function saveSettings(){
   try {
-    localStorage.setItem(KEY, JSON.stringify({names:S.names, category:S.category, noStart:S.noStart, showCat:S.showCat, guess:S.guess, timerSec:S.timerSec}));
+    localStorage.setItem(KEY, JSON.stringify({names:S.names, category:S.category, noStart:S.noStart, showCat:S.showCat, guess:S.guess, hintOn:S.hintOn, timerSec:S.timerSec}));
   } catch (e) {}
 }
 
@@ -241,11 +242,41 @@ function newRound(){
   S.imposter = Math.floor(Math.random() * S.players.length);
   S.round += 1;
   S.revealAt = 0;
+  S.swapMode = false;
+  S.swapsLeft = 1;
   S.votes = zeros(S.players.length);
   S.timerLeft = S.timerSec;
   S.timerRunning = false;
   S.gains = zeros(S.players.length);
   S.screen = 'reveal';
+}
+
+// Swap the word once per round: everyone passes the phone again for the new word.
+// The imposter and the starter stay the same.
+function swapWord(){
+  const cat = catById(S.cat);
+  let pool = cat.words.filter(w => !S.used.includes(w) && w !== S.word);
+  if (!pool.length) pool = cat.words.filter(w => w !== S.word);
+  S.word = pool[Math.floor(Math.random() * pool.length)];
+  S.used.push(S.word);
+  S.swapsLeft -= 1;
+  S.swapMode = true;
+  S.revealAt = 0;
+  S.screen = 'reveal';
+}
+
+// Restart: same players, scores back to zero, fresh word.
+function restartGame(){
+  S.scores = zeros(S.players.length);
+  S.round = 0;
+  S.used = [];
+  newRound();
+}
+
+// Hint for the imposter only: first letter and number of letters.
+function hintText(word){
+  const letters = word.replace(/[^A-Za-z]/g, '');
+  return `Starts with “${word[0].toUpperCase()}” · ${letters.length} letters`;
 }
 
 function startDiscussion(){
@@ -345,6 +376,7 @@ const V = {
       ${sw('noStart', "Imposter can't start", 'The first clue always comes from a crew member.')}
       ${sw('showCat', 'Imposter sees category', 'Gives them a topic to bluff with, but not the word.')}
       ${sw('guess', 'Caught imposter can guess', 'A correct guess still steals the round.')}
+      ${sw('hintOn', 'Imposter gets a hint', 'Shows the imposter the first letter and length of the word.')}
       <div class="row">
         <div><b>Discussion timer</b><small>Countdown for the clue round.</small></div>
         <div class="seg">${[[0,'Off'],[120,'2m'],[180,'3m'],[300,'5m']].map(([v, l]) =>
@@ -366,9 +398,10 @@ const V = {
          <p class="lead">Category: ${esc(catName)}</p>`
       : `<p class="role">You are the</p>
          <div class="word">Imposter</div>
-         <p class="lead">${S.showCat ? `Category: ${esc(catName)}. Blend in.` : 'You get no word. Blend in.'}</p>`;
+         <p class="lead">${S.showCat ? `Category: ${esc(catName)}. Blend in.` : 'You get no word. Blend in.'}</p>
+         ${S.hintOn ? `<p class="hint-line">Hint: ${esc(hintText(S.word))}</p>` : ''}`;
     return `
-    <div class="top"><span class="eyebrow">Player ${S.revealAt + 1} of ${S.players.length}</span><span class="eyebrow">Round ${S.round}</span></div>
+    <div class="top"><span class="eyebrow">Player ${S.revealAt + 1} of ${S.players.length}</span><span class="eyebrow">${S.swapMode ? 'New word' : `Round ${S.round}`}</span></div>
     <h2>Pass to <span class="accent">${esc(p)}</span></h2>
     <div class="flip" data-hold tabindex="0" role="button" aria-label="Press and hold to reveal your role">
       <div class="inner">
@@ -383,7 +416,7 @@ const V = {
   play(){
     const starter = S.players[S.starter];
     return `
-    <div class="top"><button class="btn ghost small" data-act="home">✕ Quit</button><span class="eyebrow">Round ${S.round}</span></div>
+    <div class="top"><button class="btn ghost small" data-act="home">✕ Quit</button><button class="btn ghost small" data-act="restart">↻ Restart</button></div>
     <h2>Discussion</h2>
     <div class="card center">
       <p class="eyebrow">Clues start with</p>
@@ -399,7 +432,8 @@ const V = {
       <p class="eyebrow">Clue order</p>
       <ol class="order">${S.order.map((pi, k) => `<li class="${k === 0 ? 'first' : ''}"><span>${k + 1}</span><em>${esc(S.players[pi])}</em></li>`).join('')}</ol>
     </div>
-    <button class="btn" data-act="to-vote">Start voting</button>`;
+    <button class="btn" data-act="to-vote">Start voting</button>
+    <button class="btn ghost" data-act="swap" ${S.swapsLeft > 0 ? '' : 'disabled'}>Swap word (${S.swapsLeft} left this round)</button>`;
   },
 
   vote(){
@@ -472,6 +506,7 @@ const V = {
     </div>
     <div style="flex:1"></div>
     <button class="btn" data-act="next-round">Next round</button>
+    <button class="btn ghost" data-act="restart">↻ Restart game (reset scores)</button>
     <button class="btn ghost" data-act="to-setup">Change setup</button>`;
   }
 };
@@ -509,8 +544,13 @@ function act(el){
     case 'deal':        deal(); break;
     case 'next-reveal':
       S.revealAt += 1;
-      if (S.revealAt >= S.players.length) startDiscussion();
+      if (S.revealAt >= S.players.length) {
+        if (S.swapMode) { S.swapMode = false; S.screen = 'play'; }
+        else startDiscussion();
+      }
       break;
+    case 'swap':        if (S.swapsLeft > 0) swapWord(); break;
+    case 'restart':     restartGame(); break;
     case 'tt':
       if (S.timerLeft === 0) S.timerLeft = S.timerSec;
       S.timerRunning = !S.timerRunning; break;
